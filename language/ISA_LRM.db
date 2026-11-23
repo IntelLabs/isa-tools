@@ -815,9 +815,13 @@ set = constant-expression
       <literal>Integer</literal>.
 
       Second, a runtime check that the value being assigned
-      is a member of the set although,
-      in almost all cases, the compiler is able to perform the runtime checks
-      statically.
+      is a member of the set is performed
+
+      before assigning the value (in an assignment statement)
+      or invoking the function (for assignments implied by
+      assigning a function call's arguments to a function definition's arguments.
+
+      In practice, the compiler is usually able to perform the runtime checks statically.
 
     </para>
 
