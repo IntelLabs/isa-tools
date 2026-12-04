@@ -918,7 +918,7 @@ let check_subrange_satisfies (env : Env.t) (loc : Loc.t) (ocrs1 : set_range list
   ( match (ocrs1, ocrs2) with
   | (_, None) -> ()
   | (None, Some crs2) ->
-    let msg = Format.asprintf "`integer` is not a subrange of `%a`"
+    let msg = Format.asprintf "`Std::Integer` is not a subrange of `%a`"
         FMT.set_ranges crs2
     in
     raise (TypeError (loc, msg))
