@@ -914,6 +914,15 @@ let is_subrange (env : Env.t) (crs1 : set_range list) (crs2 : set_range list) : 
   end;
   r
 
+(** When a variable is declared with set constraints such as 'x : {0..15}', the
+ *  typechecker can use the fact '0 <= x && x <= 15'.
+ *)
+let add_varty_constraints (env : Env.t) (loc : Loc.t) (v : Ident.t) (ty : AST.ty) =
+  ( match ty with
+  | Type_Integer (Some cs) -> Env.addConstraint env loc (constraint_ranges_to_expr (Expr_Var v) cs)
+  | _ -> ()
+  )
+
 let check_subrange_satisfies (env : Env.t) (loc : Loc.t) (ocrs1 : set_range list option) (ocrs2 : set_range list option) : unit =
   ( match (ocrs1, ocrs2) with
   | (_, None) -> ()
@@ -1913,6 +1922,7 @@ and tc_expr (env : Env.t) (loc : Loc.t) (x : AST.expr) : AST.expr * AST.ty =
           if t' = type_integer then begin
             Env.addConstraint env loc (mk_eq_int (Expr_Var v) e');
           end;
+          add_varty_constraints env' loc v t';
           Env.addLocalVar env' {name=v; loc; ty=t'; is_local=true; is_constant=true};
           let (b', bty') = tc_expr env' loc b in
           (Expr_Let (v, t', e', b'), bty')
@@ -2904,21 +2914,21 @@ and tc_stmt (env : Env.t) (x : AST.stmt) : AST.stmt list =
   | Stmt_VarDeclsNoInit (vs, ty, loc) ->
       let ty' = tc_type env loc ty in
       List.iter (fun v -> Env.addLocalVar env {name=v; loc; ty=ty'; is_local=true; is_constant=false}) vs;
+      List.iter (fun v -> add_varty_constraints env loc v ty') vs;
       [Stmt_VarDeclsNoInit (vs, ty', loc)]
   | Stmt_VarDecl (is_constant, di, i, loc) ->
       let (i', ity) = tc_expr env loc i in
       let di' = tc_decl_item env loc is_constant ity di in
       add_decl_item_vars env loc is_constant di';
-      if is_constant then begin
-        (* add integer constants to type environment *)
-        (match di' with
-        | DeclItem_Var (v, Some ty) ->
-            ( match ty with
-            | Type_Integer _ -> Env.addConstraint env loc (mk_eq_int (Expr_Var v) i')
-            | _ -> ()
-            )
-        | _ -> ());
-        end;
+      (* add constraints to type environment *)
+      (match di' with
+      | DeclItem_Var (v, Some (Type_Integer _ as ty)) ->
+          add_varty_constraints env loc v ty; (* type constraints *)
+          if is_constant then begin
+            Env.addConstraint env loc (mk_eq_int (Expr_Var v) i') (* value constraints *)
+          end
+      | _ -> ()
+      );
       [Stmt_VarDecl (is_constant, di', i', loc)]
   | Stmt_Assign (l, r, loc) ->
       let (r', rty) = tc_expr env loc r in
@@ -3023,10 +3033,7 @@ let tc_parameter (env : Env.t) (loc : Loc.t)
   Env.addLocalVar env {name=arg; loc; ty=ty'; is_local=true; is_constant=true};
   (* function parameters are implicitly non-negative because bitvectors can't have negative length *)
   Env.addConstraint env loc (mk_le_int zero (Expr_Var arg));
-  ( match ty' with
-  | Type_Integer (Some cs) -> Env.addConstraint env loc (constraint_ranges_to_expr (Expr_Var arg) cs)
-  | _ -> ()
-  );
+  add_varty_constraints env loc arg ty';
   (arg, Some ty')
 
 (** Typecheck function argument *)
@@ -3040,6 +3047,7 @@ let tc_argument
   let ty' = tc_type env loc ty in
   let od' = Option.map (check_expr env loc ty') od in
   if not (List.mem_assoc arg ps) then begin
+    add_varty_constraints env loc arg ty';
     (* add to scope if it is not a parameter *)
     Env.addLocalVar env {name=arg; loc; ty=ty'; is_local=true; is_constant=true}
   end;
