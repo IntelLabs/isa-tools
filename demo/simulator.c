@@ -116,15 +116,13 @@ ASL_error(const char* loc, const char* msg)
 }
 
 void
-ASL_assert(const char* loc, const char* expr, bool c)
+ASL_assert_failed(const char* loc, const char* expr)
 {
-        if (!c) {
-                fprintf(error_file, "%s: ISA assertion failure %s\n\n", loc, expr);
-                fprintf(error_file, "This error indicates an error in the specification and should\n");
-                fprintf(error_file, "be reported as a bug.\n");
+        fprintf(error_file, "%s: ISA assertion failure %s\n\n", loc, expr);
+        fprintf(error_file, "This error indicates an error in the specification and should\n");
+        fprintf(error_file, "be reported as a bug.\n");
 
-                exit(1);
-        }
+        exit(1);
 }
 
 void
