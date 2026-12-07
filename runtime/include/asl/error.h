@@ -24,7 +24,13 @@ ASL_NORETURN void ASL_runtime_error(const char *msg);
 
 #define ASL_runtime_error_if(cond, msg) if (cond) ASL_runtime_error(msg);
 
-void ASL_assert(const char* loc, const char* expr, bool c);
+#ifdef NDEBUG
+    #define ASL_assert(expr, msg, cond)
+#else
+    #define ASL_assert(expr, msg, cond) do { if (!(cond)) ASL_assert_failed(expr, msg); } while(0)
+#endif
+
+void ASL_assert_failed(const char* loc, const char* expr);
 
 ASL_NORETURN void ASL_end_execution(bool success);
 

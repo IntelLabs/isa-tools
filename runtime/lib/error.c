@@ -32,12 +32,10 @@ ASL_runtime_error(const char *msg)
 }
 
 void
-ASL_assert(const char* loc, const char* expr, bool c)
+ASL_assert_failed(const char* loc, const char* expr)
 {
-        if (!c) {
-                printf("%s: Evaluation error: assertion failure: %s\n\n", loc, expr);
-                exit(1);
-        }
+        printf("%s: Evaluation error: assertion failure: %s\n\n", loc, expr);
+        exit(1);
 }
 
 #ifdef __cplusplus
