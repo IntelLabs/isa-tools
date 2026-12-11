@@ -325,7 +325,8 @@ def mk_script(args, output_directory):
     }
     generate_c = backend_generator[args.backend]
 
-    if args.const_ref: generate_c += f" --const-ref={args.const_ref}"
+    const_ref = f" --const-ref={args.const_ref}" if args.const_ref else ""
+    generate_c += const_ref
     if args.generate_cxx: generate_c += " --generate-cxx"
     if args.split_state: generate_c += " --split-state"
     if args.backend != 'mlir':
@@ -351,7 +352,7 @@ def mk_script(args, output_directory):
         if args.show_final_isa:
             script.append(f":show --format={args.format}")
         else:
-            script.append(f":{backend_generator[args.backend]} --output-dir={output_directory} --basename={args.basename} --num-c-files=1")
+            script.append(f":{backend_generator[args.backend]}{const_ref} --output-dir={output_directory} --basename={args.basename} --num-c-files=1")
         return add_intermediates(args, "\n".join(script))
 
     substitutions = {
