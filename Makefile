@@ -57,7 +57,6 @@ test: dune_test
 test: runtime_test
 test: lit_test
 test: test_backends
-test: test_demo_interpreter
 test: test_demos
 
 dune_test: build
@@ -82,10 +81,15 @@ test_backend_%: build
 	env PATH="${CURDIR}/tests/scripts:$${PATH}" ${TEST_ENV} ISA_BACKEND=$* ${LIT} tests/backends $(LIT_VERBOSITY)
 
 
+test_demos: test_demo_interpreter
 test_demos: ${addprefix test_demo_, $(filter-out interpreter ac sc, ${BACKENDS})}
 
+# All demos build in the demo dir and share files. Run them one after another.
+.NOTPARALLEL: test_demos
+
 test_demo_%: build
-	$(MAKE) -C demo clean test_$*
+	$(MAKE) -C demo clean
+	$(MAKE) -C demo test_$*
 
 test_demo_interpreter : build
 	$(MAKE) -C demo test
