@@ -55,16 +55,18 @@ let wrap_extern (add_wrapper : bool) (fmt : PP.formatter) (f : PP.formatter -> '
 let fixed_int_width (n : int) : int =
   if n <= 8 then 8 else Utils.round_up_to_pow2 n
 
-(* Pass arguments bigger than this using const & (C++ syntax)
+(* Pass arguments bigger than this by reference: using 'const &' in C++,
+ * or by pointer in C (not implemented yet, so C arguments are always
+ * passed by value).
  * Also, structs and arrays are also passed by reference no matter
  * how large they are.
  *
- * Don't use 'const &' for any arguments if set to 0.
+ * Don't pass any arguments by reference if set to 0.
  *)
 let const_ref_limit : int ref = ref 0
 
 let use_const_ref (loc : Loc.t) (x : AST.ty) : bool =
-  if !const_ref_limit = 0 then
+  if !const_ref_limit = 0 || not !is_cxx then
     false
   else
     ( match x with
@@ -2381,7 +2383,7 @@ let _ =
         ("--basename",     Arg.Set_string opt_basename,                "<basename>   Basename of output files");
         ("--num-c-files",  Arg.Set_int opt_num_c_files,                "<num>        Number of .c files created (default: 1)");
         ("--runtime",      Arg.Symbol (runtimes, set_runtime),         " Select runtime system");
-        ("--const-ref",    Arg.Set_int const_ref_limit,                " Use 'const &' for arguments bigger than this");
+        ("--const-ref",    Arg.Set_int const_ref_limit,                " Pass arguments bigger than this by reference, or by pointer in C");
         ("--generate-cxx", Arg.Set is_cxx,                             " Generate C++ code");
         ("--new-ffi",      Arg.Set   new_ffi,                          " Use new FFI");
         ("--no-new-ffi",   Arg.Clear new_ffi,                          " Do not use new FFI");
