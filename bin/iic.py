@@ -533,7 +533,7 @@ def main() -> int:
     parser.add_argument("--num-c-files", help="write functions to N files (default: 1)", metavar="N", type=int, default=1)
     parser.add_argument("--configuration", help="compilation configuration files (only use with --build or --run)", metavar="json", action='append', default=[])
     parser.add_argument("--auto-case-split", help="generate case split code automatically", action=argparse.BooleanOptionalAction)
-    parser.add_argument("--const-ref", help="use const & for function arguments larger than N", metavar="N", type=int, default=0)
+    parser.add_argument("--const-ref", help="pass function arguments larger than N by reference, or by pointer in C", metavar="N", type=int, default=0)
     parser.add_argument("--constraint-checks", help="perform type constraint checks", action=argparse.BooleanOptionalAction)
     parser.add_argument("--extra-c", help="extra C file to be compiled/linked with ISA code (C generation only)", action='append', default=[])
     parser.add_argument("--export", dest="exports", help="export this symbol (C generation only)", action='append', default=[])
@@ -583,9 +583,6 @@ def main() -> int:
         print("Error: must specify --run with iii backend")
         exit(1)
     if args.backend in ['ac', 'sc']: args.generate_cxx = True
-    if args.const_ref and not args.generate_cxx:
-        print("Error: must specify --generate-cxx with --const-ref")
-        exit(1)
 
     # flags to select language version
     language_flags = {
