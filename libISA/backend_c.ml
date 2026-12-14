@@ -59,14 +59,49 @@ let fixed_int_width (n : int) : int =
   if n <= 8 then 8 else Utils.round_up_to_pow2 n
 
 (* Pass arguments bigger than this by reference: using 'const &' in C++,
- * or by pointer in C (not implemented yet, so C arguments are always
- * passed by value).
- * Also, structs and arrays are also passed by reference no matter
+ * or by pointer ('const T *') in C. In C, only Bits(N) arguments are
+ * passed by pointer for now.
+ * In C++, structs and arrays are also passed by reference no matter
  * how large they are.
  *
  * Don't pass any arguments by reference if set to 0.
  *)
 let const_ref_limit : int ref = ref 0
+
+(* When generating C, pass Bits(N) arguments with N bigger than
+ * const_ref_limit by pointer ('const T *').
+ *)
+let use_const_ptr (x : AST.ty) : bool =
+  if !const_ref_limit = 0 || !is_cxx then
+    false
+  else
+    match x with
+    | Type_Bits (Expr_Lit (VInt n), _) ->
+        let n' = Z.to_int n in
+        n' > !const_ref_limit
+    | _ -> false
+
+(* Parameters of the function being generated that are passed by pointer *)
+let const_ptr_params : IdentSet.t ref = ref IdentSet.empty
+
+let const_ptr_params_of (fty : AST.function_type) : IdentSet.t =
+  fty.args
+  |> List.filter_map (fun (v, t, _) -> if use_const_ptr t then Some v else None)
+  |> IdentSet.of_list
+
+(* Argument types of non-builtin function f *)
+let fun_arg_types (f : Ident.t) : AST.ty list option =
+  Option.bind (Bindings.find_opt f !decl_map)
+    (List.find_map (function
+       | AST.Decl_FunType (_, fty, _)
+       | AST.Decl_FunDefn (_, fty, _, _) when not fty.is_builtin ->
+           Some (List.map (fun (_, t, _) -> t) fty.args)
+       | _ -> None))
+
+let is_mutable_global (v : Ident.t) : bool =
+  Bindings.find_opt v !decl_map
+  |> Option.fold ~none:false
+       ~some:(List.exists (function AST.Decl_Var _ -> true | _ -> false))
 
 let use_const_ref (loc : Loc.t) (x : AST.ty) : bool =
   if !const_ref_limit = 0 || not !is_cxx then
@@ -414,8 +449,50 @@ let helper_functions = Identset.mk_bindings [
     (asl_error_unmatched_case, "ASL_error_unmatched_case");
 ]
 
+(* Call function that takes some arguments by pointer.
+ *
+ * Pass the address of immutable globals, local variables and pointer
+ * parameters directly. Callee cannot modify them, so no copy is needed.
+ *
+ * Copy any other argument into temporary inside GNU statement expression and
+ * pass the address of the temporary.
+ *)
+let rec apply_with_const_ptrs (loc : Loc.t) (fmt : PP.formatter) (f : Ident.t)
+    (tys : AST.ty list) (args : AST.expr list) : unit =
+  let tmps = ref [] in
+  let pp_args = List.mapi (fun i (ty, a) ->
+      if not (use_const_ptr ty) then
+        (fun fmt -> expr loc fmt a)
+      else
+        match a with
+        (* v is already passed by const T * *)
+        | AST.Expr_Var v when IdentSet.mem v !const_ptr_params ->
+            (fun fmt -> ident fmt v)
+        (* v is a local, parameter or immutable global: pass its
+           address directly *)
+        | AST.Expr_Var v when not (is_mutable_global v) ->
+            (fun fmt -> PP.fprintf fmt "&%a" ident v)
+        (* else copy to temporary and pass its address *)
+        | _ ->
+            let tmp = Ident.mk_ident ("__arg" ^ string_of_int i) in
+            tmps := (tmp, ty, a) :: !tmps;
+            (fun fmt -> PP.fprintf fmt "&%a" ident tmp)
+      )
+      (List.combine tys args)
+  in
+  let pp_call fmt =
+    ident fmt f;
+    parens fmt (fun _ ->
+      commasep (fun fmt f -> f fmt) fmt (pp_client_args fmt @ pp_extra_args fmt @ pp_args)
+    )
+  in
+  if !tmps = [] then
+    pp_call fmt
+  else
+    let_stmt_expr loc fmt (List.rev !tmps) pp_call
+
 (* GNU statement expression: ({ const T tmp = e; ...; pp_body; }) *)
-let rec let_stmt_expr (loc : Loc.t) (fmt : PP.formatter)
+and let_stmt_expr (loc : Loc.t) (fmt : PP.formatter)
     (tmps : (Ident.t * AST.ty * AST.expr) list) (pp_body : PP.formatter -> unit) : unit =
   PP.fprintf fmt "({ ";
   List.iter (fun (tmp, ty, e) ->
@@ -627,7 +704,13 @@ and funcall (loc : Loc.t) (fmt : PP.formatter) (f : Ident.t) (tes : AST.expr lis
   | ([],     [x])   when Ident.equal f int_from_integer -> Runtime.ffi_asl2c_integer_small fmt (mk_expr loc x)
 
   (* User defined function *)
-  | _ -> apply loc fmt (fun _ -> ident fmt f) args
+  | _ ->
+      ( match fun_arg_types f with
+      | Some tys when List.exists use_const_ptr tys ->
+          apply_with_const_ptrs loc fmt f tys args
+      | _ ->
+          apply loc fmt (fun _ -> ident fmt f) args
+      )
   )
 
 and cond_cont (loc : Loc.t) (fmt : PP.formatter) (c : AST.expr) (x : AST.expr)
@@ -740,6 +823,7 @@ and expr (loc : Loc.t) (fmt : PP.formatter) (x : AST.expr) : unit =
   | Expr_Var v ->
       if Ident.equal v true_ident then ident_str fmt "true"
       else if Ident.equal v false_ident then ident_str fmt "false"
+      else if IdentSet.mem v !const_ptr_params then PP.fprintf fmt "(*%a)" ident v
       else begin
         pointer fmt v;
         ident fmt v
@@ -784,14 +868,16 @@ and index_expr (loc : Loc.t) (fmt : PP.formatter) (x : AST.expr) : unit =
       Runtime.ffi_asl2c_integer_small fmt (mk_expr loc x)
   )
 
-and varty ?(const_ref = false) (loc : Loc.t) (fmt : PP.formatter) (v : Ident.t) (x : AST.ty) : unit =
+and varty ?(const_ref = false) ?(const_ptr = false)
+    (loc : Loc.t) (fmt : PP.formatter) (v : Ident.t) (x : AST.ty) : unit =
   let module Runtime = (val (!runtime) : RuntimeLib) in
   ( match x with
   | Type_Bits (n, _) ->
-    if const_ref then PP.fprintf fmt "const ";
+    if const_ref || const_ptr then PP.fprintf fmt "const ";
     Runtime.ty_bits fmt (const_int_expr loc n);
     nbsp fmt;
     if const_ref then PP.fprintf fmt "&";
+    if const_ptr then PP.fprintf fmt "*";
     ident fmt v
   | Type_Constructor (tc, []) when Ident.equal tc boolean_ident ->
     PP.fprintf fmt "bool %a" ident v
@@ -1140,7 +1226,7 @@ and indented_block (fmt : PP.formatter) (xs : AST.stmt list) : unit =
 
 let formal (loc : Loc.t) (fmt : PP.formatter) (x : Ident.t * AST.ty * AST.expr option) : unit =
   let (v, t, _) = x in
-  varty ~const_ref:(use_const_ref loc t) loc fmt v t
+  varty ~const_ref:(use_const_ref loc t) ~const_ptr:(use_const_ptr t) loc fmt v t
 
 let function_header (loc : Loc.t) (fmt : PP.formatter) (f : Ident.t) (fty : AST.function_type) : unit =
   ( match fty.rty with
@@ -1152,7 +1238,9 @@ let function_header (loc : Loc.t) (fmt : PP.formatter) (f : Ident.t) (fty : AST.
     commasep (fun fmt f -> f fmt) fmt (pp_client_arg_decls fmt @ pp_extra_arg_decls fmt @ pp_fty_args)
   )
 
-let function_body (loc : Loc.t) (fmt : PP.formatter) (b : AST.stmt list) (rty : AST.ty) : unit =
+let function_body (loc : Loc.t) (fmt : PP.formatter) (b : AST.stmt list)
+    (fty : AST.function_type) : unit =
+  const_ptr_params := const_ptr_params_of fty;
   with_catch_label (fun catcher ->
     braces fmt
       (fun _ ->
@@ -1167,19 +1255,20 @@ let function_body (loc : Loc.t) (fmt : PP.formatter) (b : AST.stmt list) (rty : 
             * return the variables. This will make the C compiler emit a warning.
             * *)
            indented fmt (fun _ ->
-             ( match rty with
+             ( match fty.rty with
              | Type_Tuple([]) -> PP.fprintf fmt "return;"
              | _ ->
                indented_braces fmt (fun _ ->
                  let v = asl_fake_return_value in
-                 varty loc fmt v rty;
+                 varty loc fmt v fty.rty;
                  PP.fprintf fmt ";@,return %a;" ident v
                )
              ));
            cut fmt
          )
       )
-    )
+    );
+  const_ptr_params := IdentSet.empty
 
 let pp_field (loc : Loc.t) (fmt : PP.formatter) (f : (Ident.t * AST.ty)) : unit =
   let (fname, t) = f in
@@ -1239,7 +1328,7 @@ let declaration (fmt : PP.formatter) ?(is_extern : bool option) (x : AST.declara
       | Decl_FunDefn (f, fty, b, loc) ->
           function_header loc fmt f fty;
           nbsp fmt;
-          function_body loc fmt b fty.rty;
+          function_body loc fmt b fty;
           PP.fprintf fmt "@,@,"
       | Decl_FunType (f, fty, loc) ->
           if not fty.is_builtin then begin
@@ -1752,7 +1841,13 @@ let mk_ffi_export_wrapper
           varty loc fmt asl_ret_name rty;
           PP.fprintf fmt " = "
       );
-      let pp_input_args = List.map (fun a fmt -> Ident.pp fmt a) input_args in
+      let pp_input_args =
+        List.map2 (fun a (_, ty, _) fmt ->
+            if use_const_ptr ty then PP.fprintf fmt "&%a" Ident.pp a else Ident.pp fmt a
+          )
+          input_args
+          fty.args
+      in
       let pp_args = pp_client_args fmt @ pp_extra_args fmt @ pp_input_args in
       PP.fprintf fmt "%a(%a);" ident asl_name (commasep (fun fmt pp -> pp fmt)) pp_args
     in
@@ -1810,8 +1905,18 @@ let mk_ffi_import_wrapper
       fty.args
       |> List.map (fun (asl_arg_name, asl_arg_ty, _) ->
            let c_name = Ident.add_prefix asl_arg_name ~prefix:"_" in
-           let input = mk_ffi_conversion loc false c_name asl_arg_name asl_arg_ty in
+           (* Arguments passed by pointer are copied to a local variable
+            * that the conversion to C reads *)
+           let is_const_ptr = use_const_ptr asl_arg_ty in
+           let asl_val_name =
+             if is_const_ptr then Ident.add_prefix asl_arg_name ~prefix:"__val_" else asl_arg_name
+           in
+           let input = mk_ffi_conversion loc false c_name asl_val_name asl_arg_ty in
            let pp_cvt fmt =
+                 if is_const_ptr then begin
+                   varty loc fmt asl_val_name asl_arg_ty;
+                   PP.fprintf fmt " = *%a;@," Ident.pp asl_arg_name
+                 end;
                  PP.fprintf fmt "%t;@," input.pp_c_decl;
                  input.pp_asl_to_c fmt
            in

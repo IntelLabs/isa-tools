@@ -1,0 +1,86 @@
+// RUN: %aslrun --const-ref=128 %s | filecheck %s
+// Copyright (C) 2026 Intel Corporation
+
+// Bits(N) arguments with N > --const-ref are passed by pointer in C: check
+// locals, forwarded parameters, expressions, mutable globals (must not
+// alias) and a temporary inside an exception check.
+
+// C++ (ac) passes by const reference without copying mutable globals, so
+// F2(G) sees the update to G through its argument.
+// XFAIL: ac
+
+exception E;
+
+var G : Bits(256);
+var Z : Bits(256);
+
+function F1(x : Bits(256)) -> Bits(8)
+begin
+    return x[0 +: 8];
+end
+
+function Forward(x : Bits(256), y : Bits(8)) -> Bits(8)
+begin
+    return Std::Bits::Add(F1(x), y);
+end
+
+// Modifies G while reading x: x must not alias G
+function F2(x : Bits(256)) -> Bits(8)
+begin
+    G := Std::Bits::Zero(256);
+    return x[0 +: 8];
+end
+
+function Check?(x : Bits(256)) -> Bits(8)
+begin
+    if Std::Bits::Eq(x, Std::Bits::Zero(256)) then
+        throw E;
+    end;
+    return x[0 +: 8];
+end
+
+function F3?(x : Bits(256)) -> Bits(8)
+begin
+    var r : Bits(8) := 0xee[0 +: 8];
+    try
+        r := Check?(x);
+    catch
+        when e : E =>
+            Std::Print::String("CAUGHT\n");
+    end;
+    return r;
+end
+
+function main() -> Builtin::Foreign::CInt
+begin
+    let v : Bits(256) := Std::Bits::Zero_Extend(0x12[0 +: 8], 256);
+
+    Std::Print::Bits::Hex(F1(v)); Print("\n");
+    // CHECK: 8'x12
+
+    // Checks (1) forwarding pointer parameter
+    //        (2) by-value argument in the same call
+    Std::Print::Bits::Hex(Forward(v, 0x01[0 +: 8])); Print("\n");
+    // CHECK: 8'x13
+
+    // Checks copying the value into temporary and passing temporary's address
+    Std::Print::Bits::Hex(F1(Std::Bits::Add(v, v))); Print("\n");
+    // CHECK: 8'x24
+
+    G := Std::Bits::Zero_Extend(0x34[0 +: 8], 256);
+
+    // Checks passing mutable global by pointer: that callee cannot change its
+    // own argument by writing to the global
+    Std::Print::Bits::Hex(F2(G)); Print("\n");
+    // CHECK: 8'x34
+
+    Z := Std::Bits::Zero(256);
+
+    // Checks temporary for mutable global nested in the exception check of
+    // throwing call
+    Std::Print::Bits::Hex(F3?(Z)); Print("\n");
+    // CHECK: CAUGHT
+    // CHECK: 8'xee
+
+    return Builtin::Foreign::CInt::From_Integer(0);
+end
