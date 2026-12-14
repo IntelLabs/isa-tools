@@ -15,7 +15,7 @@
  * bitvectors.
  *
  * ASL_get_slice_<n>_<w>(x, lo) returns bits [lo +: w] of the n-bit
- * bitvector x for n in {256, 512, 1024, 2048} and w in
+ * bitvector pointed to by x for n in {256, 512, 1024, 2048} and w in
  * {1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024} with w < n.
  *
  * ASL_set_slice_<w>(x, lo, v) sets bits [lo +: w] of the bitvector
@@ -40,33 +40,22 @@
 #error "slice.h requires little-endian target"
 #endif
 
-// GCC (seen with 15.2, 16.1 and 16.2 at -O2) miscompiles reading part of
-// a copy of an unsigned _BitInt through memcpy when the read is inlined
-// into a loop and the vectorizer is enabled: reads at non-zero offsets
-// return stale data. Since x is a copy (a by-value parameter), these
-// functions must not be inlined into the caller when compiling with GCC.
-#if defined(__GNUC__) && !defined(__clang__)
-#define ASL_GET_SLICE_ATTR __attribute__((noinline, unused)) static
-#else
-#define ASL_GET_SLICE_ATTR static inline
-#endif
-
-#define ASL_GET_SLICE(n, w)                                             \
-        ASL_GET_SLICE_ATTR ASL_bits##w##_t                              \
-        ASL_get_slice_##n##_##w(ASL_bits##n##_t x, int64_t lo)          \
-        {                                                               \
-                ASL_bits##w##_t r;                                      \
-                memcpy(&r, (const uint8_t *)&x + (lo >> 3), sizeof(r)); \
-                return r;                                               \
+#define ASL_GET_SLICE(n, w)                                            \
+        static inline ASL_bits##w##_t                                  \
+        ASL_get_slice_##n##_##w(const ASL_bits##n##_t *x, int64_t lo)  \
+        {                                                              \
+                ASL_bits##w##_t r;                                     \
+                memcpy(&r, (const uint8_t *)x + (lo >> 3), sizeof(r)); \
+                return r;                                              \
         }
 
 // Slices narrower than a byte are read from the byte containing them
-#define ASL_GET_SUBBYTE_SLICE(n, w)                             \
-        ASL_GET_SLICE_ATTR ASL_bits##w##_t                      \
-        ASL_get_slice_##n##_##w(ASL_bits##n##_t x, int64_t lo)  \
-        {                                                       \
-                uint8_t b = *((const uint8_t *)&x + (lo >> 3)); \
-                return (ASL_bits##w##_t)(b >> (lo & 7));        \
+#define ASL_GET_SUBBYTE_SLICE(n, w)                                   \
+        static inline ASL_bits##w##_t                                 \
+        ASL_get_slice_##n##_##w(const ASL_bits##n##_t *x, int64_t lo) \
+        {                                                             \
+                uint8_t b = *((const uint8_t *)x + (lo >> 3));        \
+                return (ASL_bits##w##_t)(b >> (lo & 7));              \
         }
 
 #define ASL_GET_SLICE_N(n)          \
@@ -101,7 +90,6 @@ ASL_GET_SLICE(2048, 1024)
 #undef ASL_GET_SLICE_N
 #undef ASL_GET_SUBBYTE_SLICE
 #undef ASL_GET_SLICE
-#undef ASL_GET_SLICE_ATTR
 
 #define ASL_SET_SLICE(w)                                          \
         static inline void                                        \

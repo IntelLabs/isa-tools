@@ -471,7 +471,7 @@ module Runtime : RT.RuntimeLib = struct
        * This requires that the index is suitably aligned: if the C compiler
        * cannot prove this, it falls back to shifting.
        *)
-      PP.fprintf fmt "({ int64_t __lo = %a; (__lo %% %d == 0) ? ASL_get_slice_%d_%d(%a, __lo) : ((%a)(%a >> __lo)); })"
+      PP.fprintf fmt "({ int64_t __lo = %a; (__lo %% %d == 0) ? ASL_get_slice_%d_%d(&%a, __lo) : ((%a)(%a >> __lo)); })"
         RT.pp_expr i
         (fast_slice_align w)
         n w

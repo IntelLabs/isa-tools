@@ -768,9 +768,22 @@ and expr (loc : Loc.t) (fmt : PP.formatter) (x : AST.expr) : unit =
           fas;
         PP.fprintf fmt " }"
       end
-  | Expr_Slices (Type_Bits (n,_), e, [Slice_LoWd (lo, wd)]) ->
+  | Expr_Slices ((Type_Bits (n,_) as t), e, [Slice_LoWd (lo, wd)]) ->
       let module Runtime = (val (!runtime) : RuntimeLib) in
-      Runtime.get_slice fmt (const_int_expr loc n) (const_int_expr loc wd) (mk_expr loc e) (fun fmt -> index_expr loc fmt lo)
+      let get_slice fmt x =
+        Runtime.get_slice fmt (const_int_expr loc n) (const_int_expr loc wd) x
+          (fun fmt -> index_expr loc fmt lo)
+      in
+      let is_var = (match e with Expr_Var _ -> true | _ -> false) in
+      if is_var || !is_cxx then
+        get_slice fmt (mk_expr loc e)
+      else begin
+        (* Runtime may take address of the bitvector, so copy non-variables
+         * into temporary.
+         *)
+        let tmp = Ident.mk_ident "__tmp" in
+        let_stmt_expr loc fmt [(tmp, t, e)] (fun fmt -> get_slice fmt (fun fmt -> ident fmt tmp))
+      end
   | Expr_Slices (Type_Integer _, e, [Slice_LoWd (lo, wd)]) ->
       let module Runtime = (val (!runtime) : RuntimeLib) in
       Runtime.get_slice_int fmt (const_int_expr loc wd) (mk_expr loc e) (fun fmt -> index_expr loc fmt lo)
