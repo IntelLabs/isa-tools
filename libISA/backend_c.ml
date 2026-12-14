@@ -411,7 +411,19 @@ let helper_functions = Identset.mk_bindings [
     (asl_error_unmatched_case, "ASL_error_unmatched_case");
 ]
 
-let rec apply (loc : Loc.t) (fmt : PP.formatter) (f : unit -> unit)
+(* GNU statement expression: ({ const T tmp = e; ...; pp_body; }) *)
+let rec let_stmt_expr (loc : Loc.t) (fmt : PP.formatter)
+    (tmps : (Ident.t * AST.ty * AST.expr) list) (pp_body : PP.formatter -> unit) : unit =
+  PP.fprintf fmt "({ ";
+  List.iter (fun (tmp, ty, e) ->
+      PP.fprintf fmt "const ";
+      varty loc fmt tmp ty;
+      PP.fprintf fmt " = %a; " (expr loc) e
+    )
+    tmps;
+  PP.fprintf fmt "%t; })" pp_body
+
+and apply (loc : Loc.t) (fmt : PP.formatter) (f : unit -> unit)
     (args : AST.expr list) : unit =
   f ();
   parens fmt (fun _ ->
@@ -646,11 +658,7 @@ and expr (loc : Loc.t) (fmt : PP.formatter) (x : AST.expr) : unit =
   | Expr_If (els, e) ->
       conds loc fmt els e
   | Expr_Let (v, t, e, b) ->
-      PP.fprintf fmt "({ const ";
-      varty loc fmt v t;
-      PP.fprintf fmt " = %a; %a; })"
-        (expr loc) e
-        (expr loc) b
+      let_stmt_expr loc fmt [(v, t, e)] (fun fmt -> expr loc fmt b)
   | Expr_Assert (e1, e2, loc) ->
       PP.fprintf fmt "({ ASL_assert(\"%s\", \"%s\", %a); %a; })"
         (String.escaped (Loc.to_string loc))
