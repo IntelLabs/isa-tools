@@ -588,24 +588,24 @@ module Runtime : RT.RuntimeLib = struct
       PP.fprintf fmt "printf(\"0'x0\")"
     end else begin
       let chunks = (n+63) / 64 in
-      PP.fprintf fmt "{ @[<v>%a __tmp = %a;@,"
+      PP.fprintf fmt "@[<v>@[<v 4>{@,%a __tmp = %a;@,"
         ty_bits n
         RT.pp_expr x;
 
       PP.fprintf fmt "printf(\"%d'x\");@," n;
       PP.fprintf fmt "bool leading = true;@,";
       PP.fprintf fmt "for (int i = %d; i >= 0; --i) {@," (chunks-1);
-      PP.fprintf fmt "  long long chunk = __tmp >> (64 * i);@,";
-      PP.fprintf fmt "  if (leading) {@,";
-      PP.fprintf fmt "    if (i == 0 || chunk) {@,";
-      PP.fprintf fmt "      printf(\"%%llx\", chunk);@,";
-      PP.fprintf fmt "      leading = false;@,";
+      PP.fprintf fmt "    long long chunk = __tmp >> (64 * i);@,";
+      PP.fprintf fmt "    if (leading) {@,";
+      PP.fprintf fmt "        if (i == 0 || chunk) {@,";
+      PP.fprintf fmt "            printf(\"%%llx\", chunk);@,";
+      PP.fprintf fmt "            leading = false;@,";
+      PP.fprintf fmt "        }@,";
+      PP.fprintf fmt "    } else {@,";
+      PP.fprintf fmt "        printf(\"%%016llx\", chunk);@,";
       PP.fprintf fmt "    }@,";
-      PP.fprintf fmt "  } else {@,";
-      PP.fprintf fmt "    printf(\"%%016llx\", chunk);@,";
-      PP.fprintf fmt "  }@,";
-      PP.fprintf fmt "}@,";
-      PP.fprintf fmt "@]}"
+      PP.fprintf fmt "}";
+      PP.fprintf fmt "@]@,}@]"
     end
 
   let in_bits (fmt : PP.formatter) (n : int) (x : RT.rt_expr) (m : Primops.mask) : unit =
