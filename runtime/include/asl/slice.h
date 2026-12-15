@@ -19,8 +19,8 @@
  * {1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024} with w < n.
  *
  * ASL_set_slice_<w>(x, lo, v) sets bits [lo +: w] of the bitvector
- * pointed to by x to v for w in {1, 2, 4, 8, 16, 32, 64, 128, 256, 512,
- * 1024}.
+ * pointed to by x to the value pointed to by v for w in {1, 2, 4, 8, 16,
+ * 32, 64, 128, 256, 512, 1024}.
  *
  * Instead of shifting (and masking) the entire bitvector, the slice is
  * read from or written to memory directly. This relies on the bitvector
@@ -91,22 +91,22 @@ ASL_GET_SLICE(2048, 1024)
 #undef ASL_GET_SUBBYTE_SLICE
 #undef ASL_GET_SLICE
 
-#define ASL_SET_SLICE(w)                                          \
-        static inline void                                        \
-        ASL_set_slice_##w(void *x, int64_t lo, ASL_bits##w##_t v) \
-        {                                                         \
-                memcpy((uint8_t *)x + (lo >> 3), &v, sizeof(v));  \
+#define ASL_SET_SLICE(w)                                                 \
+        static inline void                                               \
+        ASL_set_slice_##w(void *x, int64_t lo, const ASL_bits##w##_t *v) \
+        {                                                                \
+                memcpy((uint8_t *)x + (lo >> 3), v, sizeof(*v));         \
         }
 
 // Slices narrower than a byte are merged into the byte containing them
-#define ASL_SET_SUBBYTE_SLICE(w)                                      \
-        static inline void                                            \
-        ASL_set_slice_##w(void *x, int64_t lo, ASL_bits##w##_t v)     \
-        {                                                             \
-                uint8_t *p = (uint8_t *)x + (lo >> 3);                \
-                unsigned shift = (unsigned)(lo & 7);                  \
-                uint8_t mask = (uint8_t)(((1u << w) - 1) << shift);   \
-                *p = (uint8_t)((*p & ~mask) | ((uint8_t)v << shift)); \
+#define ASL_SET_SUBBYTE_SLICE(w)                                         \
+        static inline void                                               \
+        ASL_set_slice_##w(void *x, int64_t lo, const ASL_bits##w##_t *v) \
+        {                                                                \
+                uint8_t *p = (uint8_t *)x + (lo >> 3);                   \
+                unsigned shift = (unsigned)(lo & 7);                     \
+                uint8_t mask = (uint8_t)(((1u << w) - 1) << shift);      \
+                *p = (uint8_t)((*p & ~mask) | ((uint8_t)*v << shift));   \
         }
 
 ASL_SET_SUBBYTE_SLICE(1)
