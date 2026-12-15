@@ -38,6 +38,9 @@ let ffi_integer : string ref = ref "int64_t"
 let ffi_integers = [ "int"; "int64_t" ]
 let set_ffi_integer (s : string) : unit = ffi_integer := s
 
+(* All declarations, indexed by name *)
+let decl_map : AST.declaration list Bindings.t ref = ref Bindings.empty
+
 let wrap_extern (add_wrapper : bool) (fmt : PP.formatter) (f : PP.formatter -> 'a) : 'a =
   if add_wrapper then (
     PP.fprintf fmt "#ifdef __cplusplus@,";
@@ -1970,13 +1973,12 @@ let get_ffi (get_exports : bool) (decls : AST.declaration list) : (string * Iden
   old_exports @ new_exports
 
 
-let mk_ffi_infos (is_import : bool) (decl_map : AST.declaration list Bindings.t)
-    (xs : (string * Ident.t) list) :
+let mk_ffi_infos (is_import : bool) (xs : (string * Ident.t) list) :
     (Ident.t * Ident.t * AST.function_type * Loc.t) list =
   let missing : string list ref = ref [] in
   let infos = List.filter_map (fun (c_name, isa_ident) ->
       let c_ident = Ident.mk_ident c_name in
-      let info = ( match Bindings.find_opt isa_ident decl_map with
+      let info = ( match Bindings.find_opt isa_ident !decl_map with
       | Some ds ->
           ( match List.find_opt (function AST.Decl_FunType _ -> true | _ -> false) ds with
           | Some (AST.Decl_FunType (_, fty, loc)) -> Some (c_ident, isa_ident, fty, loc)
@@ -2022,9 +2024,9 @@ let mk_ffi_wrappers (is_import : bool)
   let pp_defns fmt : unit = List.iter (fun f -> f fmt) mk_defns in
   (pp_protos, pp_defns)
 
-let ffi_track_enums (decl_map : (AST.declaration list) Bindings.t) (exports : (string * Ident.t) list) : unit =
+let ffi_track_enums (exports : (string * Ident.t) list) : unit =
   List.iter (fun (c_name, isa_ident) ->
-    ( match Bindings.find_opt isa_ident decl_map with
+    ( match Bindings.find_opt isa_ident !decl_map with
     | Some ds ->
         List.iter (fun d ->
           ( match d with
@@ -2313,19 +2315,19 @@ let _ =
     let decls = !Commands.declarations in
     let (cfg_exports, cfg_funs) = mk_ffi_config decls in
     let decls' = decls @ cfg_funs in
-    let decl_map = Isa_utils.decls_map_of decls' in
+    decl_map := Isa_utils.decls_map_of decls';
 
     let imports = get_ffi false decls' in
     let exports = get_ffi true decls' in
 
-    ffi_track_enums decl_map exports;
+    ffi_track_enums exports;
     ffi_track_return_types decls';
 
-    let ffi_import_infos = mk_ffi_infos true decl_map imports in
+    let ffi_import_infos = mk_ffi_infos true imports in
     let (ffi_import_protos, ffi_import_defns) = mk_ffi_wrappers true ffi_import_infos
     in
 
-    let ffi_export_infos = mk_ffi_infos false decl_map (cfg_exports @ exports) in
+    let ffi_export_infos = mk_ffi_infos false (cfg_exports @ exports) in
     let (ffi_export_protos, ffi_export_defns) = mk_ffi_wrappers false ffi_export_infos
     in
 
