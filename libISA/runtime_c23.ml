@@ -517,7 +517,7 @@ module Runtime : RT.RuntimeLib = struct
           PP.fprintf fmt "if (__i %% %d == 0) "
             (fast_slice_align w);
           indented_braces fmt (fun _ ->
-            PP.fprintf fmt "ASL_set_slice_%d(&%a, __i, __value);"
+            PP.fprintf fmt "ASL_set_slice_%d(&%a, __i, &__value);"
               w
               RT.pp_expr l);
           PP.fprintf fmt " else ";
