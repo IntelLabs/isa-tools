@@ -586,14 +586,14 @@ The syntax of binary operators is
     and then, or else
 
 
-declarations_file: LET ID COLON_EQ NOT XOR
+declarations_file: LET ID COLON_EQ MINUS XOR
 ##
 ## Ends in an error in state: 23.
 ##
 ## factor -> NOT . primary [ XOR WITH UNDERSCORE_UNDERSCORE_IN TO THEN STAR_COLON STAR SLASH SEMICOLON RPAREN RBRACK RBRACE PLUS_PLUS PLUS_COLON PLUS PERCENT OR OF NOT MINUS_COLON MINUS LT_LT LT_EQ LT IN GT_GT GT_EQ GT EQ_GT EQ_EQ ELSIF ELSE DOWNTO DOT_DOT DO COMMA COLON BANG_EQ AND ]
 ##
 ## The known suffix of the stack is as follows:
-## NOT
+## MINUS
 ##
 
 Expression expected.
@@ -664,59 +664,14 @@ The syntax of parameter associations is
     <expression>
 
 
-declarations_file: LET ID COLON_EQ MINUS XOR
-##
-## Ends in an error in state: 25.
-##
-## term1 -> MINUS . term [ XOR WITH UNDERSCORE_UNDERSCORE_IN TO THEN STAR_COLON SEMICOLON RPAREN RBRACK RBRACE PLUS_COLON PLUS OR OF NOT MINUS_COLON MINUS LT_EQ LT IN GT_EQ GT EQ_GT EQ_EQ ELSIF ELSE DOWNTO DOT_DOT DO COMMA COLON BANG_EQ AND ]
-##
-## The known suffix of the stack is as follows:
-## MINUS
-##
-
-Expression expected.
-|
-The syntax of expressions includes
-|
-    UNSPECIFIED : <type>
-    not <expression>
-    - <expression>
-    + <expression>
-    <integer literal>
-    <bitvector literal>
-    <string literal>
-    <identifier path>
-    <expression> . <identifier>
-    <expression> <exception mark> ( <parameter association>, ... <parameter association> )
-    <expression> <exception mark> [ <parameter association>, ... <parameter association> ]
-    <identifier path> { <field association>, ... <field association> }
-    <expression> <binary operator> <expression>
-    <expression> in <pattern>
-    <expression> not in <pattern>
-    <expression> with { <change>, ... <change> }
-    if <expression> then <expression>
-      (elsif <expression> then <expression>)*
-      else <expression>
-|
-    // Internal (unstable) extensions
-    __let <identifier> : <type> := <expression> __in <expression>
-    __assert <expression> __in <expression>
-|
-The syntax of binary operators is
-|
-    +, -, *, /, %, **, <<, >>, ++,
-    ==, !=, <, <=, >=, >,
-    and, or, xor,
-    and then, or else
-
-declarations_file: LET ID COLON_EQ BANG XOR
+declarations_file: LET ID COLON_EQ NOT XOR
 ##
 ## Ends in an error in state: 28.
 ##
-## factor -> BANG . primary [ XOR WITH UNDERSCORE_UNDERSCORE_IN TO THEN STAR_COLON STAR SLASH SEMICOLON RPAREN RBRACK RBRACE PLUS_PLUS PLUS_COLON PLUS PERCENT OR OF NOT MINUS_COLON MINUS LT_LT LT_EQ LT IN GT_GT GT_EQ GT EQ_GT EQ_EQ ELSIF ELSE DOWNTO DOT_DOT DO COMMA COLON BANG_EQ AND ]
+## factor -> NOT . primary [ XOR WITH UNDERSCORE_UNDERSCORE_IN TO THEN STAR_COLON STAR SLASH SEMICOLON RPAREN RBRACK RBRACE PLUS_PLUS PLUS_COLON PLUS PERCENT OR OF NOT MINUS_COLON MINUS LT_LT LT_EQ LT IN GT_GT GT_EQ GT EQ_GT EQ_EQ ELSIF ELSE DOWNTO DOT_DOT DO COMMA COLON BANG_EQ AND ]
 ##
 ## The known suffix of the stack is as follows:
-## BANG
+## NOT
 ##
 
 Expression expected.
@@ -6219,7 +6174,7 @@ declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_TWO AND EQ XOR
 
 Syntax error.
 
-declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_ONE BANG EQ ID XOR
+declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_ONE MINUS EQ ID XOR
 ##
 ## Ends in an error in state: 305.
 ##
@@ -6239,7 +6194,7 @@ declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_ONE BANG EQ ID XOR
 
 Syntax error.
 
-declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_ONE BANG EQ ID COMMA XOR
+declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_ONE MINUS EQ ID COMMA XOR
 ##
 ## Ends in an error in state: 306.
 ##
@@ -6263,7 +6218,7 @@ declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_ONE XOR
 
 Syntax error.
 
-declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_ONE BANG XOR
+declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_ONE MINUS XOR
 ##
 ## Ends in an error in state: 312.
 ##
@@ -6275,7 +6230,7 @@ declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_ONE BANG XOR
 
 Syntax error.
 
-declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_ONE BANG EQ XOR
+declarations_file: UNDERSCORE_UNDERSCORE_OPERATOR_ONE MINUS EQ XOR
 ##
 ## Ends in an error in state: 313.
 ##
