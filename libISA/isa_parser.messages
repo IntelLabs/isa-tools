@@ -13625,7 +13625,7 @@ The syntax of exception catchers is
     when <identifier> : <exception identifier> => <statement list>
 
 
-declarations_file: FUNCTION ID BEGIN CASE ID OF WHEN MASKLIT EQ_GT END XOR
+declarations_file: FUNCTION ID BEGIN CASE ID OF WHEN MASKLIT EQ_GT ENDCASE XOR
 ##
 ## Ends in an error in state: 633.
 ##
@@ -13775,7 +13775,7 @@ The syntax of statements includes
        endtry ;
 
 
-declarations_file: FUNCTION ID BEGIN FOR ID COLON_EQ ID DOWNTO ID DO END XOR
+declarations_file: FUNCTION ID BEGIN FOR ID COLON_EQ ID DOWNTO ID DO ENDFOR XOR
 ##
 ## Ends in an error in state: 640.
 ##
@@ -14161,7 +14161,7 @@ The syntax of statements includes
        endtry ;
 
 
-declarations_file: FUNCTION ID BEGIN IF ID THEN END XOR
+declarations_file: FUNCTION ID BEGIN IF ID THEN ENDIF XOR
 ##
 ## Ends in an error in state: 655.
 ##
@@ -14745,7 +14745,7 @@ The syntax of exception catchers is
     when <identifier> : <exception identifier> => <statement list>
 
 
-declarations_file: FUNCTION ID BEGIN TRY CATCH END XOR
+declarations_file: FUNCTION ID BEGIN TRY CATCH ENDTRY XOR
 ##
 ## Ends in an error in state: 675.
 ##
@@ -14899,7 +14899,7 @@ The syntax of statements includes
        endtry ;
 
 
-declarations_file: FUNCTION ID BEGIN WHILE ID DO END XOR
+declarations_file: FUNCTION ID BEGIN WHILE ID DO ENDWHILE XOR
 ##
 ## Ends in an error in state: 682.
 ##

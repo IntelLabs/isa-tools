@@ -8,7 +8,7 @@ begin
         r := 0b0001;
     else
         r := 0b0011;
-    end;
+    endif;
     return r;
 end
 

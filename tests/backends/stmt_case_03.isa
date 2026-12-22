@@ -8,7 +8,7 @@ begin
         when 0b0010 => return 4;
         when 0b1111 => return 5;
         otherwise => return 10;
-    end;
+    endcase;
     return 20; // unreachable
 end
 

@@ -14,7 +14,7 @@ begin
         throw E1{ payload=>False };
     else
         return 42;
-    end;
+    endif;
     return -1;
 end
 

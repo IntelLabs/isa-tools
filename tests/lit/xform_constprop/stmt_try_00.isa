@@ -9,7 +9,7 @@ begin
     try
         z := z + y;
     catch
-    end;
+    endtry;
     return y;
 end
 

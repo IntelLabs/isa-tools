@@ -18,7 +18,7 @@ begin
         let result1 := Reduce(x, i, n1);
         let result2 := Reduce(x, i+n1, n2);
         return result1 + result2;
-    end;
+    endif;
 end
 
 optimize function Reduce with {asize => _, esize => _, n => _};

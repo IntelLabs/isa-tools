@@ -9,7 +9,7 @@ begin
         when 65'x0 => return 1;
         // CHECK: Unimplemented large (> 64 bit) bitvector pattern
         otherwise => return 10;
-    end;
+    endcase;
     return 20; // unreachable
 end
 

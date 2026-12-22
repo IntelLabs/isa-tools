@@ -11,7 +11,7 @@ begin
         let result1 := Reduce(x[0 +: n1*esize], esize, n1);
         let result2 := Reduce(x[n1*esize +: n2*esize], esize, n2);
         return result1 + result2;
-    end;
+    endif;
 end
 
 optimize function Reduce with {esize => _, n => _};

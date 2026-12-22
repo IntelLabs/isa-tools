@@ -10,7 +10,7 @@ begin
         r := 0b0010;
     else
         r := 0b0011;
-    end;
+    endif;
     return r;
 end
 

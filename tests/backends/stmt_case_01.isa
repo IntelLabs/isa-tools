@@ -8,7 +8,7 @@ begin
         when 2 => return 4;
         when 3,4,5 => return 5;
         // missing otherwise - error if no match
-    end;
+    endcase;
     return 20; // unreachable
 end
 

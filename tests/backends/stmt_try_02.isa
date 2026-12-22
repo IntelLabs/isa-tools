@@ -17,7 +17,7 @@ begin
         throw E2;
     else
         return 42;
-    end;
+    endif;
     return -1;
 end
 
@@ -33,10 +33,10 @@ begin
                 Std::Print::String("Caught exception E1{True}\n");
             else
                 Std::Print::String("Caught exception E1{False}\n");
-            end;
+            endif;
         otherwise =>
             Std::Print::String("Caught another exception\n");
-    end;
+    endtry;
     Std::Print::String("Exited try block\n");
 end
 

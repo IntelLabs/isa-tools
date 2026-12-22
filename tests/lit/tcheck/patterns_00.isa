@@ -8,6 +8,6 @@ begin
     case x of
         when X => return True;
         otherwise => return False;
-    end;
+    endcase;
 // CHECK: Type error: pattern match of `X` should be a constant.
 end

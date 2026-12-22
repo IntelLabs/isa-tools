@@ -23,7 +23,7 @@ begin
         let r6 := i <= (__assert Std::Integer::Floor_Remainder(i, 2) == 1 __in 10);
     else
         let r7 := i <= (__assert Std::Integer::Floor_Remainder(i, 2) == 1 __in 10);
-    end;
+    endif;
     // CHECK:       let b1 : Boolean := Std::Integer::Ge.0{}(i, 0);
     // CHECK-NEXT:  if b1 then
     // CHECK-NEXT:      assert Std::Integer::Eq.0{}(Std::Integer::Floor_Remainder.0{}(i, 2), 1);
@@ -35,7 +35,7 @@ begin
 
     // WHILE loop
     while i <= (__assert Std::Integer::Floor_Remainder(i, 2) == 1 __in 10) do
-    end;
+    endwhile;
     // CHECK:       while (__assert Std::Integer::Eq.0{}(Std::Integer::Floor_Remainder.0{}(i, 2), 1) __in Std::Integer::Le.0{}(i, 10)) do
     // CHECK:       endwhile;
 

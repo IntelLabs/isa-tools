@@ -24,7 +24,7 @@ begin
         let r6 := i <= (__let t : Integer := 10 __in t);
     else
         let r7 := i <= (__let t : Integer := 10 __in t);
-    end;
+    endif;
     // CHECK:       let b1 : Boolean := Std::Integer::Ge.0{}(i, 0);
     // CHECK-NEXT:  if b1 then
     // CHECK-NEXT:      let t : Integer := 10;
@@ -36,7 +36,7 @@ begin
 
     // WHILE loop
     while i <= (__let t : Integer := 10 __in t) do
-    end;
+    endwhile;
     // CHECK:       while (__let t : Integer := 10 __in Std::Integer::Le.0{}(i, t)) do
     // CHECK:       endwhile;
 
