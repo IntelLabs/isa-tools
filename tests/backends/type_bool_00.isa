@@ -8,7 +8,7 @@ end
 
 function Test_not(x : Boolean) -> Boolean
 begin
-    return !x;
+    return not x;
 end
 
 function Test_lazy_and(x : Boolean, y : Boolean) -> Boolean

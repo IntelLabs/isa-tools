@@ -9,7 +9,7 @@ begin
     end;
     // next statement not reached if x
     Std::Print::String("B"); Std::Print::String("\n");
-    return !x;
+    return not x;
 end
 
 function main() -> Builtin::Foreign::CInt

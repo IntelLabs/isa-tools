@@ -219,7 +219,6 @@ let factor :=
     | primary
     | p1 = primary ; "**" ; p2 = primary ; { Expr_Binop(p1, Binop_Power, p2) }
     | "not" ; p = primary ;                { Expr_Unop(Unop_Not, p) }
-    | "!"   ; p = primary ;                { Expr_Unop(Unop_Not, p) }
     | "UNSPECIFIED" ; ":" ; t = ty ;       { Expr_Unknown(t) }
 
 let primary :=
@@ -643,7 +642,6 @@ let internal_definition :=
 let unop :=
     | "-"   ; { Unop_Negate }
     | "not" ; { Unop_Not }
-    | "!"   ; { Unop_Not }
 
 let binop :=
     | "=="  ;          { Binop_Eq }
