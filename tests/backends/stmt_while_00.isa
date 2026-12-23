@@ -8,7 +8,7 @@ begin
     while i <= x do
         s := s + i;
         i := i + 1;
-    end;
+    endwhile;
     return s;
 end
 

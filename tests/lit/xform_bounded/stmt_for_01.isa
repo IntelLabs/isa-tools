@@ -13,7 +13,7 @@ begin
     // Can range inference exploit the constraint on the return type of F?
     for i := 0 to F(x)-1 do
         s := s + i;
-    end;
+    endfor;
     return s;
 end
 

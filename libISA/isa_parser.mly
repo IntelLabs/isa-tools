@@ -133,10 +133,6 @@ module Isa_utils = Isa_utils
 let pos :=
     | { $symbolstartpos }
 
-let one_of(X, Y) :=
-    | X
-    | Y
-
 (****************************************************************
  * Identifiers and paths
  ****************************************************************)
@@ -219,7 +215,6 @@ let factor :=
     | primary
     | p1 = primary ; "**" ; p2 = primary ; { Expr_Binop(p1, Binop_Power, p2) }
     | "not" ; p = primary ;                { Expr_Unop(Unop_Not, p) }
-    | "!"   ; p = primary ;                { Expr_Unop(Unop_Not, p) }
     | "UNSPECIFIED" ; ":" ; t = ty ;       { Expr_Unknown(t) }
 
 let primary :=
@@ -447,13 +442,13 @@ let conditional_statement :=
       "then" ; t = block ;
       els = s_elsif* ;
       f = optional_else ;
-      one_of("end", "endif") ; semi ;
+      "endif" ; semi ;
       { let loc = Range($symbolstartpos, $endpos(t)) in
         Stmt_If((c, t, loc)::els, f, Range($symbolstartpos, $endpos)) }
     | "case" ; e = expr ; "of" ;
       alts = nonempty_list(alt) ;
       ob = otherwise? ;
-      one_of("end", "endcase") ; semi ;
+      "endcase" ; semi ;
       { Stmt_Case(e, None, alts, ob, Range($symbolstartpos, $endpos)) }
 
 let s_elsif :=
@@ -479,11 +474,11 @@ let repetitive_statement :=
       f = expr ; dir = direction ; t = expr ;
       "do" ;
       b = block ;
-      one_of("end", "endfor") ; semi ;
+      "endfor" ; semi ;
       { Stmt_For(v, Option.value vt ~default:(Type_Integer(None)), f, dir, t, b, Range($symbolstartpos, $endpos)) }
     | "while" ; c = expr ; "do" ;
       b = block ;
-      one_of("end", "endwhile") ; semi ;
+      "endwhile" ; semi ;
       { Stmt_While(c, b, Range($symbolstartpos, $endpos)) }
     | "repeat" ; b = block ; "until" ; c = expr ; ";" ; pos = pos ;
       { Stmt_Repeat(b, c, pos, Range($symbolstartpos, $endpos)) }
@@ -497,7 +492,7 @@ let catch_statement :=
       "catch" ; pos = pos ;
       cs = catcher* ;
       ob = otherwise? ;
-      one_of("end", "endtry") ; semi ;
+      "endtry" ; semi ;
       { Stmt_Try(b, pos, cs, ob, Range($symbolstartpos, $endpos)) }
 
 let catcher :=
@@ -643,7 +638,6 @@ let internal_definition :=
 let unop :=
     | "-"   ; { Unop_Negate }
     | "not" ; { Unop_Not }
-    | "!"   ; { Unop_Not }
 
 let binop :=
     | "=="  ;          { Binop_Eq }

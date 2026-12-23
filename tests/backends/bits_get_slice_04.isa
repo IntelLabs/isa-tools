@@ -40,7 +40,7 @@ begin
     var x : Bits(2048) := Std::Bits::Zero(2048);
     for k := 0 to 255 do
         x[8 * k +: 8] := Std::Bits::From_Integer(k, 8);
-    end;
+    endfor;
 
     Std::Print::Bits::Hex(Test_256_1(x[0 +: 256], 7)); Print("\n");
     // CHECK: 1'x0

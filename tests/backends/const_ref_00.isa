@@ -35,7 +35,7 @@ function Check?(x : Bits(256)) -> Bits(8)
 begin
     if Std::Bits::Eq(x, Std::Bits::Zero(256)) then
         throw E;
-    end;
+    endif;
     return x[0 +: 8];
 end
 
@@ -47,7 +47,7 @@ begin
     catch
         when e : E =>
             Std::Print::String("CAUGHT\n");
-    end;
+    endtry;
     return r;
 end
 

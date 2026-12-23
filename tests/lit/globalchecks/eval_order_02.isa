@@ -15,7 +15,7 @@ function T?() -> Integer
 begin
     // Note: functions that return a value cannot be noreturn
     // so we add an if statement to make it look optional
-    if True then throw E; end;
+    if True then throw E; endif;
     return 0;
 end
 

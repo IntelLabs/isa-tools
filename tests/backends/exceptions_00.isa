@@ -9,12 +9,12 @@ begin
         if x < 0 then
             Std::Print::String("THROWING\n");
             throw E;
-        end;
+        endif;
     catch
         when e : E =>
             Std::Print::String("CAUGHT\n");
             return -x;
-    end;
+    endtry;
     return x;
 end
 

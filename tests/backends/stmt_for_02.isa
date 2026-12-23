@@ -6,7 +6,7 @@ begin
     var s := 0;
     for i : __sint(5) := i5'd0 to x do
         s := s + Std::SInt::To_Integer(i);
-    end;
+    endfor;
     return s;
 end
 

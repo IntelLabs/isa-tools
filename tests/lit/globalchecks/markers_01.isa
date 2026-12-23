@@ -15,13 +15,13 @@ end
 
 function MayThrow1?() -> Integer
 begin
-    if True then throw E; end;
+    if True then throw E; endif;
     return 0;
 end
 
 function MayThrow2?()
 begin
-    if True then throw E; end;
+    if True then throw E; endif;
 end
 
 function AlwaysThrow!()

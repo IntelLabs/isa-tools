@@ -6,7 +6,7 @@ begin
     case x of
         when True => return 3;
         otherwise => return 10;
-    end;
+    endcase;
     return 20; // unreachable
 end
 

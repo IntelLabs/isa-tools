@@ -9,7 +9,7 @@ begin
         return 0b0010;
     else
         return 0b0011;
-    end;
+    endif;
     return 0b0100;
 end
 

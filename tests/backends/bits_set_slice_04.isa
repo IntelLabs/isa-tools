@@ -66,7 +66,7 @@ begin
     var y : Bits(1024) := Std::Bits::Zero(1024);
     for k := 0 to 127 do
         y[8 * k +: 8] := Std::Bits::From_Integer(k, 8);
-    end;
+    endfor;
 
     let ones256_8 := Std::Bits::All_Ones(256);
     Std::Print::Bits::Hex(Test_256_8(ones256_8, 248, y[0 +: 8])[240 +: 16]); Print("\n");

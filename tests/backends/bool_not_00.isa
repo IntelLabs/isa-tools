@@ -4,7 +4,7 @@
 function Test(x : Boolean) -> Bits(4)
 begin
     return
-        (if !x then
+        (if not x then
             0b1001
         else
             0b1011
